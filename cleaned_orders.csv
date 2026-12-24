@@ -1,0 +1,6 @@
+order_id,customer_name,email,phone,order_date,item,amount_pkr,status,date_flag
+ORD-1001,Ali Raza,ali.raza@example.com,+92-300-1234567,2026-11-04,Wireless Mouse,2450,completed,ok
+ORD-1002,Sana Tariq,sana.tariq@example.com,unknown,2026-11-05,Mechanical Keyboard,8900,cancelled,ok
+ORD-1003,Usman Khan,usman.khan@example.com,+92-333-4455667,2026-11-06,USB-C Hub,3600,completed,ok
+ORD-1004,Hina Malik,hina.malik@example.com,+92-312-5566778,2026-11-07,Laptop Stand,4200,pending,ok
+ORD-1005,Bilal Ahmed,bilal.ahmed@example.com,+92-312-5566778,invalid_date,Webcam 1080p,6500,completed,review_needed
