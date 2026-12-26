@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marketing Dashboard — Quest 1</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --accent: #dc2626;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--ink); padding: 24px; }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 24px; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; background: var(--card); padding: 14px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 20px; }
+    select, button { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--ink); font-size: 14px; }
+    button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi { background: var(--card); border-left: 4px solid var(--accent); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .kpi-lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h3 { margin: 0 0 12px; font-size: 15px; }
+    .wide { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Marketing Dashboard (Quest 1)</h1>
+        <div class="sub">Demo data (Oct–Dec 2026) • 5 interactive charts + filters</div>
+      </div>
+      <button id="exportCsv">Download CSV</button>
+    </header>
+
+    <div class="filters">
+      <select id="monthFilter">
+        <option value="ALL">All Months</option>
+        <option value="2026-10">Oct 2026</option>
+        <option value="2026-11">Nov 2026</option>
+        <option value="2026-12">Dec 2026</option>
+      </select>
+      <select id="channelFilter">
+        <option value="ALL">All Channels</option>
+        <option value="Organic Search">Organic Search</option>
+        <option value="Paid Search">Paid Search</option>
+        <option value="Paid Social">Paid Social</option>
+        <option value="Email Marketing">Email Marketing</option>
+        <option value="Referral & Social">Referral & Social</option>
+      </select>
+      <select id="regionFilter">
+        <option value="ALL">All Regions</option>
+        <option value="Pakistan">Pakistan</option>
+        <option value="UAE">UAE</option>
+        <option value="UK">UK</option>
+        <option value="US">US</option>
+      </select>
+      <select id="deviceFilter">
+        <option value="ALL">All Devices</option>
+        <option value="Mobile">Mobile</option>
+        <option value="Desktop">Desktop</option>
+      </select>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-lbl">SESSIONS</div><div class="kpi-val" id="kpiSessions">-</div></div>
+      <div class="kpi"><div class="kpi-lbl">AD SPEND</div><div class="kpi-val" id="kpiSpend">-</div></div>
+      <div class="kpi"><div class="kpi-lbl">CONVERSIONS</div><div class="kpi-val" id="kpiConv">-</div></div>
+      <div class="kpi"><div class="kpi-lbl">ROAS</div><div class="kpi-val" id="kpiRoas">-</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><h3>1. Monthly Traffic Trend</h3><canvas id="c1"></canvas></div>
+      <div class="card"><h3>2. Sessions by Channel</h3><canvas id="c2"></canvas></div>
+      <div class="card"><h3>3. Conversions Share by Channel</h3><canvas id="c3"></canvas></div>
+      <div class="card"><h3>4. Top Content (Conversions)</h3><canvas id="c4"></canvas></div>
+      <div class="card wide"><h3>5. Ad Spend vs. Revenue by Channel (USD)</h3><canvas id="c5"></canvas></div>
+    </div>
+  </div>
+
+  <script>
+    const channels = ["Organic Search", "Paid Search", "Paid Social", "Email Marketing", "Referral & Social"];
+    const regions = ["Pakistan", "UAE", "UK", "US"];
+    const devices = ["Mobile", "Desktop"];
+    const contents = ["Q4 Buyer Guide", "AI Analytics Demo", "Founder Reel Series", "Holiday Bundle Drop", "Case Study: FinTech"];
+    const months = ["2026-10", "2026-11", "2026-12"];
+
+    const rows = [];
+    let seed = 42;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+    months.forEach((m, mi) => {
+      const boost = 1 + mi * 0.16;
+      channels.forEach((ch, ci) => {
+        const cpc = [0, 1.85, 1.4, 0.15, 0.45][ci];
+        const cvr = [0.048, 0.056, 0.041, 0.072, 0.052][ci];
+        const base = [12600, 7800, 9300, 4200, 3600][ci];
+        regions.forEach(reg => {
+          devices.forEach(dev => {
+            const sessions = Math.round(base * boost * 0.14 * (0.8 + rand() * 0.4));
+            const spend = +(sessions * cpc * (0.9 + rand() * 0.2)).toFixed(2);
+            const conversions = Math.round(sessions * cvr * (0.85 + rand() * 0.3));
+            const revenue = +(conversions * (75 + rand() * 35)).toFixed(2);
+            rows.push({ Month: m, Channel: ch, Region: reg, Device: dev, Content: contents[ci], Sessions: sessions, Spend: spend, Conversions: conversions, Revenue: revenue });
+          });
+        });
+      });
+    });
+
+    const charts = {};
+    const makeChart = (id, type, labels, datasets) => {
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(document.getElementById(id), {
+        type,
+        data: { labels, datasets },
+        options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+      });
+    };
+
+    const render = () => {
+      const mf = monthFilter.value, cf = channelFilter.value, rf = regionFilter.value, df = deviceFilter.value;
+      const data = rows.filter(r =>
+        (mf === "ALL" || r.Month === mf) &&
+        (cf === "ALL" || r.Channel === cf) &&
+        (rf === "ALL" || r.Region === rf) &&
+        (df === "ALL" || r.Device === df)
+      );
+
+      const sum = key => data.reduce((a, b) => a + b[key], 0);
+      const sessions = sum("Sessions"), spend = sum("Spend"), conv = sum("Conversions"), rev = sum("Revenue");
+      kpiSessions.textContent = sessions.toLocaleString();
+      kpiSpend.textContent = "$" + spend.toLocaleString(undefined, { maximumFractionDigits: 0 });
+      kpiConv.textContent = conv.toLocaleString();
+      kpiRoas.textContent = spend ? (rev / spend).toFixed(2) + "x" : "0.00x";
+
+      const byKey = (key, metric) => labels => labels.map(l => data.filter(r => r[key] === l).reduce((a, b) => a + b[metric], 0));
+      const palette = ["#dc2626", "#1e293b", "#0284c7", "#16a34a", "#d97706"];
+
+      makeChart("c1", "line", months, [{ label: "Sessions", data: byKey("Month", "Sessions")(months), borderColor: "#dc2626", tension: 0.3 }]);
+      makeChart("c2", "bar", channels, [{ label: "Sessions", data: byKey("Channel", "Sessions")(channels), backgroundColor: palette }]);
+      makeChart("c3", "pie", channels, [{ data: byKey("Channel", "Conversions")(channels), backgroundColor: palette }]);
+      makeChart("c4", "bar", contents, [{ label: "Conversions", data: byKey("Content", "Conversions")(contents), backgroundColor: "#1e293b" }]);
+      makeChart("c5", "bar", channels, [
+        { label: "Spend (USD)", data: byKey("Channel", "Spend")(channels), backgroundColor: "#94a3b8" },
+        { label: "Revenue (USD)", data: byKey("Channel", "Revenue")(channels), backgroundColor: "#dc2626" }
+      ]);
+    };
+
+    [monthFilter, channelFilter, regionFilter, deviceFilter].forEach(el => el.addEventListener("change", render));
+    exportCsv.addEventListener("click", () => {
+      const hdr = Object.keys(rows[0]).join(",");
+      const body = rows.map(r => Object.values(r).join(",")).join("\n");
+      const blob = new Blob([hdr + "\n" + body], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "marketing_dashboard_data.csv";
+      a.click();
+    });
+
+    render();
+  </script>
+</body>
+</html>
