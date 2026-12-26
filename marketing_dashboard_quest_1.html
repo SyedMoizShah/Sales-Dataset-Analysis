@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marketing Dashboard — Quest 1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #fbf7f4;
+      color: #1f1a17;
+    }
+    .editorial-card {
+      background: #ffffff;
+      border: 1px solid #f0dfd8;
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px rgba(31, 26, 23, 0.04);
+    }
+    .quest-banner {
+      background: linear-gradient(135deg, #fff5f0 0%, #ffffff 65%);
+      border: 1px solid #f3d7cc;
+      border-radius: 1.25rem;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 270px;
+      width: 100%;
+    }
+    @media (min-width: 1024px) {
+      .chart-wrap-wide {
+        height: 300px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Quest 1 Editorial Header -->
+    <header class="quest-banner p-5 sm:p-7">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="text-xs font-semibold tracking-widest uppercase text-[#8a6d62]">Quest 1</span>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide uppercase bg-[#d93829] text-white">
+              Your Next Move
+            </span>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#fbe5dc] text-[#9b2c20]">
+              Win Condition: 5 charts + filters
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1a17]">
+            Marketing Dashboard
+          </h1>
+          <p class="text-sm sm:text-base text-[#5c4f49] max-w-2xl">
+            90-day demo marketing dataset (Oct–Dec 2026) covering traffic, sources, conversions, top content, and ad spend vs. revenue.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 self-start lg:self-center">
+          <div class="px-4 py-2 rounded-full bg-[#efe7e3] text-[#1f1a17] font-semibold text-sm border border-[#e3d6d0]">
+            +200 XP
+          </div>
+          <button
+            id="exportCsvBtn"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold bg-[#1f1a17] text-white hover:bg-[#352d28] active:scale-[0.99] transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast / Status Message (no alert()) -->
+    <div id="statusToast" class="hidden rounded-xl px-4 py-3 text-sm font-medium border bg-[#fff5f0] border-[#f3d7cc] text-[#8a2419]" role="status"></div>
+
+    <!-- Interactive Filter Bar -->
+    <section class="editorial-card p-4 sm:p-5" aria-label="Dashboard Filters">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#d93829]"></span>
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-[#5c4f49]">Filters</h2>
+          <span id="recordCountBadge" class="ml-2 text-xs text-[#7c6c65] bg-[#f8efe9] px-2.5 py-0.5 rounded-full"></span>
+        </div>
+        <button
+          id="resetFiltersBtn"
+          type="button"
+          class="text-xs font-semibold text-[#d93829] hover:text-[#a82418] underline underline-offset-4 self-start sm:self-auto cursor-pointer"
+        >
+          Reset all filters
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div>
+          <label for="dateRangeFilter" class="block text-xs font-medium text-[#5c4f49] mb-1.5">Date Range / Month</label>
+          <select id="dateRangeFilter" class="w-full rounded-xl border border-[#e5d5ce] bg-[#fffdfb] px-3.5 py-2.5 text-sm text-[#1f1a17] focus:outline-none focus:ring-2 focus:ring-[#d93829]/30 focus:border-[#d93829]">
+            <option value="all">Last 90 Days (Oct–Dec 2026)</option>
+            <option value="2026-10">October 2026</option>
+            <option value="2026-11">November 2026</option>
+            <option value="2026-12">December 2026</option>
+            <option value="last30">Last 30 Days (Late Nov–Dec)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="channelFilter" class="block text-xs font-medium text-[#5c4f49] mb-1.5">Channel</label>
+          <select id="channelFilter" class="w-full rounded-xl border border-[#e5d5ce] bg-[#fffdfb] px-3.5 py-2.5 text-sm text-[#1f1a17] focus:outline-none focus:ring-2 focus:ring-[#d93829]/30 focus:border-[#d93829]">
+            <option value="all">All Channels</option>
+            <option value="Organic Search">Organic Search</option>
+            <option value="Paid Search">Paid Search</option>
+            <option value="Paid Social">Paid Social</option>
+            <option value="Email">Email</option>
+            <option value="Direct">Direct</option>
+            <option value="Referral">Referral</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="regionFilter" class="block text-xs font-medium text-[#5c4f49] mb-1.5">Region</label>
+          <select id="regionFilter" class="w-full rounded-xl border border-[#e5d5ce] bg-[#fffdfb] px-3.5 py-2.5 text-sm text-[#1f1a17] focus:outline-none focus:ring-2 focus:ring-[#d93829]/30 focus:border-[#d93829]">
+            <option value="all">All Regions</option>
+            <option value="North America">North America</option>
+            <option value="Europe">Europe</option>
+            <option value="APAC">APAC</option>
+            <option value="MENA">MENA</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="deviceFilter" class="block text-xs font-medium text-[#5c4f49] mb-1.5">Device</label>
+          <select id="deviceFilter" class="w-full rounded-xl border border-[#e5d5ce] bg-[#fffdfb] px-3.5 py-2.5 text-sm text-[#1f1a17] focus:outline-none focus:ring-2 focus:ring-[#d93829]/30 focus:border-[#d93829]">
+            <option value="all">All Devices</option>
+            <option value="Mobile">Mobile</option>
+            <option value="Desktop">Desktop</option>
+            <option value="Tablet">Tablet</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Key Performance Indicators">
+      <div class="editorial-card p-5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#7c6c65]">Total Sessions</div>
+        <div id="kpiSessions" class="mt-2 text-2xl sm:text-3xl font-bold text-[#1f1a17]">—</div>
+        <div id="kpiSessionsSub" class="mt-1.5 text-xs text-[#5c4f49]">Across selected slice</div>
+      </div>
+
+      <div class="editorial-card p-5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#7c6c65]">Ad Spend</div>
+        <div id="kpiSpend" class="mt-2 text-2xl sm:text-3xl font-bold text-[#1f1a17]">—</div>
+        <div id="kpiSpendSub" class="mt-1.5 text-xs text-[#5c4f49]">Paid media investment</div>
+      </div>
+
+      <div class="editorial-card p-5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#7c6c65]">Conversions</div>
+        <div id="kpiConversions" class="mt-2 text-2xl sm:text-3xl font-bold text-[#1f1a17]">—</div>
+        <div id="kpiConvRate" class="mt-1.5 text-xs text-[#5c4f49]">CVR: —</div>
+      </div>
+
+      <div class="editorial-card p-5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#7c6c65]">Blended ROAS</div>
+        <div id="kpiRoas" class="mt-2 text-2xl sm:text-3xl font-bold text-[#d93829]">—</div>
+        <div id="kpiRevenue" class="mt-1.5 text-xs text-[#5c4f49]">Revenue: —</div>
+      </div>
+    </section>
+
+    <!-- 5 Required Chart.js Visualizations -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5" aria-label="Marketing Charts">
+      <!-- Chart 1: Traffic Trend over time -->
+      <article class="editorial-card p-5 lg:col-span-12">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#d93829]">Chart 1</span>
+            <h3 class="text-lg font-semibold text-[#1f1a17]">Traffic Trend Over Time</h3>
+          </div>
+          <p class="text-xs text-[#7c6c65]">Daily sessions (Oct–Dec 2026)</p>
+        </div>
+        <div class="chart-wrap chart-wrap-wide">
+          <canvas id="trafficTrendChart"></canvas>
+        </div>
+      </article>
+
+      <!-- Chart 2: Traffic Sources by Channel -->
+      <article class="editorial-card p-5 lg:col-span-6">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#d93829]">Chart 2</span>
+            <h3 class="text-lg font-semibold text-[#1f1a17]">Traffic Sources by Channel</h3>
+          </div>
+          <p class="text-xs text-[#7c6c65]">Sessions</p>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="sourcesChannelChart"></canvas>
+        </div>
+      </article>
+
+      <!-- Chart 3: Conversions Share by Channel -->
+      <article class="editorial-card p-5 lg:col-span-6">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#d93829]">Chart 3</span>
+            <h3 class="text-lg font-semibold text-[#1f1a17]">Conversions Share by Channel</h3>
+          </div>
+          <p class="text-xs text-[#7c6c65]">% Share</p>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="conversionsShareChart"></canvas>
+        </div>
+      </article>
+
+      <!-- Chart 4: Top Content by Conversions -->
+      <article class="editorial-card p-5 lg:col-span-6">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#d93829]">Chart 4</span>
+            <h3 class="text-lg font-semibold text-[#1f1a17]">Top Content by Conversions</h3>
+          </div>
+          <p class="text-xs text-[#7c6c65]">Top 6 landing pages</p>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="topContentChart"></canvas>
+        </div>
+      </article>
+
+      <!-- Chart 5: Ad Spend vs. Revenue by Channel -->
+      <article class="editorial-card p-5 lg:col-span-6">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#d93829]">Chart 5</span>
+            <h3 class="text-lg font-semibold text-[#1f1a17]">Ad Spend vs. Revenue by Channel</h3>
+          </div>
+          <p class="text-xs text-[#7c6c65]">USD ($)</p>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="spendRevenueChart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- Compact Content Breakdown Table -->
+    <section class="editorial-card p-5 overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-semibold text-[#1f1a17]">Top Content Performance</h3>
+          <p class="text-xs text-[#7c6c65]">Aggregated for the active filter selection</p>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-[#f0dfd8] text-xs uppercase tracking-wider text-[#7c6c65]">
+              <th class="py-2.5 pr-4 font-semibold">Content / Landing Page</th>
+              <th class="py-2.5 px-4 font-semibold text-right">Sessions</th>
+              <th class="py-2.5 px-4 font-semibold text-right">Conversions</th>
+              <th class="py-2.5 px-4 font-semibold text-right">Revenue</th>
+              <th class="py-2.5 pl-4 font-semibold text-right">CVR</th>
+            </tr>
+          </thead>
+          <tbody id="contentTableBody" class="divide-y divide-[#f6eae4]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-[#8a6d62] pb-4">
+      Quest 1 Marketing Dashboard · Demo data generated for Oct 1 – Dec 29, 2026
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Deterministic pseudo-random generator for consistent 90-day demo data
+      function createRng(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      const CHANNELS = [
+        { name: 'Organic Search', weight: 0.30, cvr: 0.034, aov: 125, paid: false },
+        { name: 'Paid Search',    weight: 0.22, cvr: 0.045, aov: 142, paid: true  },
+        { name: 'Paid Social',    weight: 0.19, cvr: 0.026, aov: 108, paid: true  },
+        { name: 'Email',          weight: 0.11, cvr: 0.062, aov: 138, paid: false },
+        { name: 'Direct',         weight: 0.11, cvr: 0.041, aov: 130, paid: false },
+        { name: 'Referral',       weight: 0.07, cvr: 0.029, aov: 115, paid: false }
+      ];
+
+      const REGIONS = [
+        { name: 'North America', weight: 0.42 },
+        { name: 'Europe',        weight: 0.27 },
+        { name: 'APAC',          weight: 0.19 },
+        { name: 'MENA',          weight: 0.12 }
+      ];
+
+      const DEVICES = [
+        { name: 'Mobile',  weight: 0.56, cvrMult: 0.85 },
+        { name: 'Desktop', weight: 0.35, cvrMult: 1.28 },
+        { name: 'Tablet',  weight: 0.09, cvrMult: 0.92 }
+      ];
+
+      const CONTENTS = [
+        '/guides/marketing-analytics-playbook',
+        '/pricing',
+        '/templates/looker-studio-starter',
+        '/blog/q4-roas-benchmarks',
+        '/case-studies/dtc-retention',
+        '/demo'
+      ];
+
+      // Build 90 daily rows (2026-10-01 to 2026-12-29) aggregated by date, channel, region, device
+      function generateDataset() {
+        const rng = createRng(20261226);
+        const rows = [];
+        const startDate = new Date(Date.UTC(2026, 9, 1)); // Oct 1, 2026
+
+        for (let d = 0; d < 90; d++) {
+          const dt = new Date(startDate.getTime() + d * 86400000);
+          const dateStr = dt.toISOString().slice(0, 10);
+          const monthStr = dateStr.slice(0, 7);
+          const dayOfWeek = dt.getUTCDay();
+
+          // Seasonality: Black Friday / Cyber Monday spike in late Nov + holiday lift in Dec
+          let seasonal = 1.0;
+          if (monthStr === '2026-11' && dt.getUTCDate() >= 23 && dt.getUTCDate() <= 30) seasonal = 1.48;
+          else if (monthStr === '2026-11') seasonal = 1.12;
+          else if (monthStr === '2026-12' && dt.getUTCDate() <= 24) seasonal = 1.26;
+
+          const weekendMult = (dayOfWeek === 0 || dayOfWeek === 6) ? 0.82 : 1.05;
+          const baseDailySessions = 2400 * seasonal * weekendMult;
+
+          for (const ch of CHANNELS) {
+            // Pick one primary region/device split per day+channel to keep row count fast (~3,200 rows)
+            const chSessions = Math.max(25, Math.round(baseDailySessions * ch.weight * (0.85 + rng() * 0.3)));
+
+            for (const reg of REGIONS) {
+              const regSessions = Math.max(5, Math.round(chSessions * reg.weight * (0.88 + rng() * 0.24)));
+              const dev = DEVICES[Math.floor(rng() * DEVICES.length)];
+              const content = CONTENTS[Math.floor(rng() * CONTENTS.length)];
+
+              const noise = 0.8 + rng() * 0.4;
+              const conversions = Math.max(0, Math.round(regSessions * ch.cvr * dev.cvrMult * noise));
+              const revenue = Math.round(conversions * ch.aov * (0.9 + rng() * 0.22));
+
+              let spend = 0;
+              if (ch.name === 'Paid Search') {
+                spend = Math.round(regSessions * (1.35 + rng() * 0.45));
+              } else if (ch.name === 'Paid Social') {
+                spend = Math.round(regSessions * (1.15 + rng() * 0.4));
+              } else if (ch.name === 'Email') {
+                spend = Math.round(regSessions * 0.08);
+              }
+
+              rows.push({
+                date: dateStr,
+                month: monthStr,
+                dayIndex: d,
+                channel: ch.name,
+                region: reg.name,
+                device: dev.name,
+                content,
+                sessions: regSessions,
+                conversions,
+                spend,
+                revenue
+              });
+            }
+          }
+        }
+        return rows;
+      }
+
+      const DATASET = generateDataset();
+
+      // DOM references
+      const els = {
+        dateRange: document.getElementById('dateRangeFilter'),
+        channel: document.getElementById('channelFilter'),
+        region: document.getElementById('regionFilter'),
+        device: document.getElementById('deviceFilter'),
+        resetBtn: document.getElementById('resetFiltersBtn'),
+        exportBtn: document.getElementById('exportCsvBtn'),
+        toast: document.getElementById('statusToast'),
+        recordBadge: document.getElementById('recordCountBadge'),
+        kpiSessions: document.getElementById('kpiSessions'),
+        kpiSessionsSub: document.getElementById('kpiSessionsSub'),
+        kpiSpend: document.getElementById('kpiSpend'),
+        kpiSpendSub: document.getElementById('kpiSpendSub'),
+        kpiConversions: document.getElementById('kpiConversions'),
+        kpiConvRate: document.getElementById('kpiConvRate'),
+        kpiRoas: document.getElementById('kpiRoas'),
+        kpiRevenue: document.getElementById('kpiRevenue'),
+        tableBody: document.getElementById('contentTableBody')
+      };
+
+      const PALETTE = ['#d93829', '#1f1a17', '#e07a5f', '#8d99ae', '#f2cc8f', '#3d5a80'];
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => els.toast.classList.add('hidden'), 3200);
+      }
+
+      function fmtInt(n) {
+        return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
+      }
+
+      function fmtUsd(n) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+      }
+
+      function getFilteredRows() {
+        const range = els.dateRange.value;
+        const channel = els.channel.value;
+        const region = els.region.value;
+        const device = els.device.value;
+
+        return DATASET.filter((r) => {
+          if (range === 'last30' && r.dayIndex < 60) return false;
+          if (range !== 'all' && range !== 'last30' && r.month !== range) return false;
+          if (channel !== 'all' && r.channel !== channel) return false;
+          if (region !== 'all' && r.region !== region) return false;
+          if (device !== 'all' && r.device !== device) return false;
+          return true;
+        });
+      }
+
+      // Initialize Chart.js instances
+      function createCharts() {
+        const baseOpts = {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
+          }
+        };
+
+        const trafficTrend = new Chart(document.getElementById('trafficTrendChart'), {
+          type: 'line',
+          data: {
+            labels: [],
+            datasets: [{
+              label: 'Sessions',
+              data: [],
+              borderColor: '#d93829',
+              backgroundColor: 'rgba(217, 56, 41, 0.12)',
+              fill: true,
+              tension: 0.3,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              borderWidth: 2.2
+            }]
+          },
+          options: {
+            ...baseOpts,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 10, color: '#7c6c65' } },
+              y: { grid: { color: '#f3e7e1' }, ticks: { color: '#7c6c65' } }
+            }
+          }
+        });
+
+        const sourcesChannel = new Chart(document.getElementById('sourcesChannelChart'), {
+          type: 'bar',
+          data: {
+            labels: [],
+            datasets: [{
+              label: 'Sessions',
+              data: [],
+              backgroundColor: PALETTE,
+              borderRadius: 8
+            }]
+          },
+          options: {
+            ...baseOpts,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#5c4f49' } },
+              y: { grid: { color: '#f3e7e1' }, ticks: { color: '#7c6c65' } }
+            }
+          }
+        });
+
+        const conversionsShare = new Chart(document.getElementById('conversionsShareChart'), {
+          type: 'doughnut',
+          data: {
+            labels: [],
+            datasets: [{
+              data: [],
+              backgroundColor: PALETTE,
+              borderColor: '#ffffff',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            ...baseOpts,
+            cutout: '62%',
+            plugins: {
+              legend: { position: 'right', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
+            }
+          }
+        });
+
+        const topContent = new Chart(document.getElementById('topContentChart'), {
+          type: 'bar',
+          data: {
+            labels: [],
+            datasets: [{
+              label: 'Conversions',
+              data: [],
+              backgroundColor: '#1f1a17',
+              borderRadius: 8
+            }]
+          },
+          options: {
+            ...baseOpts,
+            indexAxis: 'y',
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { color: '#f3e7e1' }, ticks: { color: '#7c6c65' } },
+              y: { grid: { display: false }, ticks: { color: '#5c4f49', font: { size: 11 } } }
+            }
+          }
+        });
+
+        const spendRevenue = new Chart(document.getElementById('spendRevenueChart'), {
+          type: 'bar',
+          data: {
+            labels: [],
+            datasets: [
+              { label: 'Ad Spend ($)', data: [], backgroundColor: '#1f1a17', borderRadius: 6 },
+              { label: 'Revenue ($)',  data: [], backgroundColor: '#d93829', borderRadius: 6 }
+            ]
+          },
+          options: {
+            ...baseOpts,
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#5c4f49' } },
+              y: { grid: { color: '#f3e7e1' }, ticks: { color: '#7c6c65' } }
+            }
+          }
+        });
+
+        return { trafficTrend, sourcesChannel, conversionsShare, topContent, spendRevenue };
+      }
+
+      const charts = createCharts();
+      let latestFiltered = [];
+
+      function updateDashboard() {
+        try {
+          const rows = getFilteredRows();
+          latestFiltered = rows;
+          els.recordBadge.textContent = `${fmtInt(rows.length)} rows`;
+
+          let totalSessions = 0;
+          let totalSpend = 0;
+          let totalConversions = 0;
+          let totalRevenue = 0;
+
+          const byDate = new Map();
+          const byChannel = new Map();
+          const byContent = new Map();
+
+          for (const r of rows) {
+            totalSessions += r.sessions;
+            totalSpend += r.spend;
+            totalConversions += r.conversions;
+            totalRevenue += r.revenue;
+
+            byDate.set(r.date, (byDate.get(r.date) || 0) + r.sessions);
+
+            const ch = byChannel.get(r.channel) || { sessions: 0, conversions: 0, spend: 0, revenue: 0 };
+            ch.sessions += r.sessions;
+            ch.conversions += r.conversions;
+            ch.spend += r.spend;
+            ch.revenue += r.revenue;
+            byChannel.set(r.channel, ch);
+
+            const ct = byContent.get(r.content) || { sessions: 0, conversions: 0, revenue: 0 };
+            ct.sessions += r.sessions;
+            ct.conversions += r.conversions;
+            ct.revenue += r.revenue;
+            byContent.set(r.content, ct);
+          }
+
+          const cvr = totalSessions > 0 ? (totalConversions / totalSessions) * 100 : 0;
+          const roas = totalSpend > 0 ? totalRevenue / totalSpend : 0;
+
+          els.kpiSessions.textContent = fmtInt(totalSessions);
+          els.kpiSessionsSub.textContent = `${fmtInt(byDate.size)} active days`;
+          els.kpiSpend.textContent = fmtUsd(totalSpend);
+          els.kpiSpendSub.textContent = totalSpend > 0 ? 'Paid media investment' : 'No paid spend in slice';
+          els.kpiConversions.textContent = fmtInt(totalConversions);
+          els.kpiConvRate.textContent = `CVR: ${cvr.toFixed(2)}%`;
+          els.kpiRoas.textContent = totalSpend > 0 ? `${roas.toFixed(2)}x` : 'N/A';
+          els.kpiRevenue.textContent = `Revenue: ${fmtUsd(totalRevenue)}`;
+
+          // 1. Traffic trend
+          const sortedDates = Array.from(byDate.keys()).sort();
+          charts.trafficTrend.data.labels = sortedDates.map((d) => d.slice(5));
+          charts.trafficTrend.data.datasets[0].data = sortedDates.map((d) => byDate.get(d));
+          charts.trafficTrend.update();
+
+          // Sort channels by sessions
+          const channelEntries = Array.from(byChannel.entries()).sort((a, b) => b[1].sessions - a[1].sessions);
+          const chLabels = channelEntries.map(([k]) => k);
+
+          // 2. Sources by Channel
+          charts.sourcesChannel.data.labels = chLabels;
+          charts.sourcesChannel.data.datasets[0].data = channelEntries.map(([, v]) => v.sessions);
+          charts.sourcesChannel.update();
+
+          // 3. Conversions Share by Channel
+          charts.conversionsShare.data.labels = chLabels;
+          charts.conversionsShare.data.datasets[0].data = channelEntries.map(([, v]) => v.conversions);
+          charts.conversionsShare.update();
+
+          // 4. Top Content by Conversions
+          const contentEntries = Array.from(byContent.entries())
+            .sort((a, b) => b[1].conversions - a[1].conversions)
+            .slice(0, 6);
+
+          charts.topContent.data.labels = contentEntries.map(([k]) => k);
+          charts.topContent.data.datasets[0].data = contentEntries.map(([, v]) => v.conversions);
+          charts.topContent.update();
+
+          // 5. Ad Spend vs. Revenue by Channel
+          charts.spendRevenue.data.labels = chLabels;
+          charts.spendRevenue.data.datasets[0].data = channelEntries.map(([, v]) => v.spend);
+          charts.spendRevenue.data.datasets[1].data = channelEntries.map(([, v]) => v.revenue);
+          charts.spendRevenue.update();
+
+          // Table
+          els.tableBody.innerHTML = contentEntries.map(([page, v]) => {
+            const pageCvr = v.sessions > 0 ? ((v.conversions / v.sessions) * 100).toFixed(2) : '0.00';
+            return `
+              <tr class="hover:bg-[#fff8f5]">
+                <td class="py-2.5 pr-4 font-medium text-[#1f1a17] whitespace-nowrap">${page}</td>
+                <td class="py-2.5 px-4 text-right text-[#5c4f49]">${fmtInt(v.sessions)}</td>
+                <td class="py-2.5 px-4 text-right font-semibold text-[#1f1a17]">${fmtInt(v.conversions)}</td>
+                <td class="py-2.5 px-4 text-right text-[#5c4f49]">${fmtUsd(v.revenue)}</td>
+                <td class="py-2.5 pl-4 text-right text-[#d93829] font-medium">${pageCvr}%</td>
+              </tr>
+            `;
+          }).join('') || `<tr><td colspan="5" class="py-6 text-center text-[#7c6c65]">No records match the current filters.</td></tr>`;
+        } catch (err) {
+          showToast('Unable to update dashboard charts.');
+          console.error(err);
+        }
+      }
+
+      function exportCsv() {
+        try {
+          if (!latestFiltered.length) {
+            showToast('No filtered rows to export.');
+            return;
+          }
+          const headers = ['date', 'month', 'channel', 'region', 'device', 'content', 'sessions', 'conversions', 'spend', 'revenue'];
+          const lines = [headers.join(',')];
+          for (const r of latestFiltered) {
+            lines.push([
+              r.date,
+              r.month,
+              `"${r.channel}"`,
+              `"${r.region}"`,
+              `"${r.device}"`,
+              `"${r.content}"`,
+              r.sessions,
+              r.conversions,
+              r.spend,
+              r.revenue
+            ].join(','));
+          }
+          const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'marketing-dashboard-quest1.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(`Exported ${latestFiltered.length} rows to CSV.`);
+        } catch (err) {
+          showToast('CSV export failed.');
+          console.error(err);
+        }
+      }
+
+      [els.dateRange, els.channel, els.region, els.device].forEach((el) => {
+        el.addEventListener('change', updateDashboard);
+      });
+
+      els.resetBtn.addEventListener('click', () => {
+        els.dateRange.value = 'all';
+        els.channel.value = 'all';
+        els.region.value = 'all';
+        els.device.value = 'all';
+        updateDashboard();
+        showToast('Filters reset to 90-day view.');
+      });
+
+      els.exportBtn.addEventListener('click', exportCsv);
+
+      updateDashboard();
+    })();
+  </script>
+</body>
+</html>
